@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="Biblioteca3D.Admin/Biblioteca3D.Admin.csproj" />
+  <Project Path="Biblioteca3D.Cliente/Biblioteca3D.Cliente.csproj" />
+  <Project Path="ProyectoFinalHPA3/ProyectoFinalHPA3.csproj" />
+</Solution>
