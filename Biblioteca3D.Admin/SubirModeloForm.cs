@@ -9,10 +9,13 @@ public partial class SubirModeloForm : Form
     private byte[]? stl;
     private MallaStl? malla;
     private string nombreArchivo = "";
+    private readonly VistaPreviaStl vista = new() { Dock = DockStyle.Fill };
 
     public SubirModeloForm()
     {
         InitializeComponent();
+
+        pnlVista.Controls.Add(vista);
 
         txtNombre.MaxLength = 120;          // igual que la columna Nombre
         txtDescripcion.MaxLength = 500;     // igual que la columna Descripcion
@@ -42,12 +45,12 @@ public partial class SubirModeloForm : Form
         txtNombre.Clear();
         txtDescripcion.Clear();
         nudPrecio.Value = 0;
+        vista.Vaciar();
     }
 
     // ---------- Arrastrar y soltar ----------
     private void ArchivoEntra(object? sender, DragEventArgs e)
     {
-        // Solo acepta archivos (no texto ni otras cosas que se arrastren)
         e.Effect = e.Data != null && e.Data.GetDataPresent(DataFormats.FileDrop)
             ? DragDropEffects.Copy
             : DragDropEffects.None;
@@ -119,6 +122,9 @@ public partial class SubirModeloForm : Form
 
             // El nombre del modelo siempre se actualiza con el del archivo cargado
             txtNombre.Text = Path.GetFileNameWithoutExtension(ruta);
+
+            // Muestra el modelo en la vista previa
+            vista.CargarMalla(m);
         }
         catch (Exception ex)
         {
@@ -158,7 +164,12 @@ public partial class SubirModeloForm : Form
 
         try
         {
-            int id = ModeloRepo.Agregar(modelo, stl);
+            // Foto de la vista previa; si falla, el modelo se sube igual sin imagen
+            byte[]? imagen = null;
+            try { imagen = vista.CapturarPng(); }
+            catch { }
+
+            int id = ModeloRepo.Agregar(modelo, stl, imagen);
             MessageBox.Show($"Modelo \"{modelo.Nombre}\" agregado a la biblioteca (Id {id}).");
             Limpiar();
         }
@@ -171,10 +182,5 @@ public partial class SubirModeloForm : Form
     private void btnCerrar_Click(object sender, EventArgs e)
     {
         Close();
-    }
-
-    private void SubirModeloForm_Load(object sender, EventArgs e)
-    {
-
     }
 }

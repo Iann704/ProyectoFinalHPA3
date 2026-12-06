@@ -40,6 +40,8 @@
             txtDescripcion = new TextBox();
             nudPrecio = new NumericUpDown();
             label3 = new Label();
+            pnlVista = new Panel();
+            label4 = new Label();
             ((System.ComponentModel.ISupportInitialize)nudPrecio).BeginInit();
             SuspendLayout();
             // 
@@ -149,11 +151,30 @@
             label3.TabIndex = 11;
             label3.Text = "Precio:";
             // 
+            // pnlVista
+            // 
+            pnlVista.BorderStyle = BorderStyle.FixedSingle;
+            pnlVista.Location = new Point(520, 41);
+            pnlVista.Name = "pnlVista";
+            pnlVista.Size = new Size(450, 420);
+            pnlVista.TabIndex = 12;
+            // 
+            // label4
+            // 
+            label4.AutoSize = true;
+            label4.Location = new Point(576, 18);
+            label4.Name = "label4";
+            label4.Size = new Size(341, 20);
+            label4.TabIndex = 13;
+            label4.Text = "Vista previa (arrastra para rotar, rueda para zoom)\r\n";
+            // 
             // SubirModeloForm
             // 
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(502, 413);
+            ClientSize = new Size(982, 473);
+            Controls.Add(label4);
+            Controls.Add(pnlVista);
             Controls.Add(label3);
             Controls.Add(nudPrecio);
             Controls.Add(txtDescripcion);
@@ -172,7 +193,6 @@
             Name = "SubirModeloForm";
             StartPosition = FormStartPosition.CenterParent;
             Text = "Subir modelo nuevo";
-            Load += SubirModeloForm_Load;
             ((System.ComponentModel.ISupportInitialize)nudPrecio).EndInit();
             ResumeLayout(false);
             PerformLayout();
@@ -192,5 +212,7 @@
         private TextBox txtDescripcion;
         private NumericUpDown nudPrecio;
         private Label label3;
+        private Panel pnlVista;
+        private Label label4;
     }
 }

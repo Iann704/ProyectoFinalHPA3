@@ -34,17 +34,19 @@ public static class ModeloRepo
     }
 
     // Inserta un modelo nuevo con su archivo STL y devuelve el Id creado
-    public static int Agregar(Modelo3D m, byte[] stl)
+    // Inserta un modelo nuevo con su archivo STL y su imagen, y devuelve el Id creado
+    public static int Agregar(Modelo3D m, byte[] stl, byte[]? imagen)
     {
         using var con = Db.Abrir();
         using var cmd = new SqlCommand(
-            @"INSERT INTO Modelos (Nombre, Descripcion, ArchivoStl,
-                                   AnchoMm, AltoMm, ProfundoMm, Triangulos, Precio)
-              OUTPUT INSERTED.Id
-              VALUES (@n, @d, @stl, @a, @h, @p, @t, @pr)", con);
+            @"INSERT INTO Modelos (Nombre, Descripcion, ArchivoStl, Imagen,
+                               AnchoMm, AltoMm, ProfundoMm, Triangulos, Precio)
+          OUTPUT INSERTED.Id
+          VALUES (@n, @d, @stl, @img, @a, @h, @p, @t, @pr)", con);
         cmd.Parameters.AddWithValue("@n", m.Nombre);
         cmd.Parameters.AddWithValue("@d", (object?)m.Descripcion ?? DBNull.Value);
         cmd.Parameters.Add("@stl", SqlDbType.VarBinary, -1).Value = stl;
+        cmd.Parameters.Add("@img", SqlDbType.VarBinary, -1).Value = (object?)imagen ?? DBNull.Value;
         cmd.Parameters.AddWithValue("@a", (object?)m.AnchoMm ?? DBNull.Value);
         cmd.Parameters.AddWithValue("@h", (object?)m.AltoMm ?? DBNull.Value);
         cmd.Parameters.AddWithValue("@p", (object?)m.ProfundoMm ?? DBNull.Value);
