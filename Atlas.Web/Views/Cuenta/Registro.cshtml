@@ -1,0 +1,47 @@
+@model RegistroViewModel
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "Crear cuenta";
+}
+<h1>Crear cuenta</h1>
+<p class="muted">Regístrate para comprar modelos de impresión 3D.</p>
+
+<div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+<form asp-action="Registro" method="post">
+    <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+    <div class="field">
+        <label asp-for="Nombre"></label>
+        <div class="field-control"><input asp-for="Nombre" /></div>
+        <span asp-validation-for="Nombre"></span>
+    </div>
+    <div class="field">
+        <label asp-for="Correo"></label>
+        <div class="field-control"><input asp-for="Correo" autocomplete="email" /></div>
+        <span asp-validation-for="Correo"></span>
+    </div>
+    <div class="field">
+        <label asp-for="Telefono"></label>
+        <div class="field-control"><input asp-for="Telefono" /></div>
+    </div>
+    <div class="field">
+        <label asp-for="Direccion"></label>
+        <div class="field-control"><input asp-for="Direccion" /></div>
+    </div>
+    <div class="field">
+        <label asp-for="Password"></label>
+        <div class="field-control"><input asp-for="Password" autocomplete="new-password" /></div>
+        <span asp-validation-for="Password"></span>
+    </div>
+    <div class="field">
+        <label asp-for="ConfirmarPassword"></label>
+        <div class="field-control"><input asp-for="ConfirmarPassword" autocomplete="new-password" /></div>
+        <span asp-validation-for="ConfirmarPassword"></span>
+    </div>
+    <button type="submit" class="cta w-full" style="justify-content:center;height:48px">Crear cuenta</button>
+</form>
+
+<p class="muted mt-16" style="text-align:center">
+    ¿Ya tienes cuenta?
+    <a asp-action="Login" asp-route-returnUrl="@ViewBag.ReturnUrl" style="font-weight:700">Iniciar sesión</a>
+</p>

@@ -1,0 +1,63 @@
+@model PedidosClienteViewModel
+@{
+    ViewData["Title"] = "Mis pedidos";
+    string TabClass(string t) => Model.Tab == t ? "tab active" : "tab";
+    string EstadoClass(string e) => e switch
+    {
+        "Cancelado" => "estado-pill cancelado",
+        "Entregado" => "estado-pill entregado",
+        "Pendiente" => "estado-pill pendiente",
+        _ => "estado-pill"
+    };
+}
+<div class="page-head">
+    <div>
+        <p class="eyebrow">Seguimiento</p>
+        <h1 class="page-title">Mis pedidos</h1>
+    </div>
+</div>
+
+<nav class="tabs" aria-label="Filtro de pedidos">
+    <a class="@TabClass("Activos")" asp-action="Index" asp-route-tab="Activos">Activos</a>
+    <a class="@TabClass("Entregados")" asp-action="Index" asp-route-tab="Entregados">Entregados</a>
+    <a class="@TabClass("Cancelados")" asp-action="Index" asp-route-tab="Cancelados">Cancelados</a>
+</nav>
+
+@if (Model.Pedidos.Count == 0)
+{
+    <div class="empty-state">
+        <p>No hay pedidos en esta pestaña.</p>
+        <a class="cta" style="margin-top:16px" asp-controller="Modelos" asp-action="Index">Explorar modelos</a>
+    </div>
+}
+else
+{
+    foreach (var item in Model.Pedidos)
+    {
+        var p = item.Pedido;
+        <article class="pedido-card">
+            <div class="pedido-thumb">#@p.Id</div>
+            <div>
+                <div class="row-actions" style="margin-bottom:8px">
+                    <strong>Pedido #@p.Id</strong>
+                    <span class="@EstadoClass(p.Estado)">@p.Estado</span>
+                </div>
+                <p class="muted mb-0">@p.Fecha.ToString("dd/MM/yyyy HH:mm")</p>
+                <ul style="margin:10px 0 0;padding-left:18px">
+                    @foreach (var d in item.Detalle)
+                    {
+                        <li>@d.Nombre × @d.Cantidad · @d.Subtotal.ToString("C2")</li>
+                    }
+                </ul>
+                @if (!string.IsNullOrWhiteSpace(p.Notas))
+                {
+                    <p class="muted" style="margin:8px 0 0">Notas: @p.Notas</p>
+                }
+            </div>
+            <div style="text-align:right">
+                <div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase">Total</div>
+                <div style="font-size:22px;font-weight:800;color:var(--brand)">@p.Total.ToString("C2")</div>
+            </div>
+        </article>
+    }
+}

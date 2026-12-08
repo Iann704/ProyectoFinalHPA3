@@ -1,0 +1,7 @@
+@model string
+@{
+    var archivo = Model == "blanco"
+        ? "atlas-logo-horizontal-blanco.svg"
+        : "atlas-logo-horizontal.svg";
+}
+<img class="logo-mark" src="~/logo/@archivo" alt="ATLAS" />

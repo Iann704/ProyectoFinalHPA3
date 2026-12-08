@@ -1,0 +1,163 @@
+@model CarritoViewModel
+@{
+    ViewData["Title"] = "Mi carrito";
+}
+<div class="page-head">
+    <div>
+        <p class="eyebrow">Compra</p>
+        <h1 class="page-title">Mi carrito</h1>
+    </div>
+    <p class="muted">@Model.Items.Count ítems</p>
+</div>
+
+@if (Model.Items.Count == 0)
+{
+    <div class="empty-state">
+        <p>Tu carrito está vacío.</p>
+        <a class="cta" style="margin-top:16px" asp-controller="Modelos" asp-action="Index">Explorar modelos</a>
+    </div>
+}
+else
+{
+    <div class="detalle-layout">
+        <section class="card" style="padding:0;overflow:auto">
+            <table class="carrito-table">
+                <thead>
+                    <tr>
+                        <th>Modelo</th>
+                        <th>Precio</th>
+                        <th>Cantidad</th>
+                        <th>Color</th>
+                        <th>Subtotal</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var item in Model.Items)
+                {
+                    <tr>
+                        <td><strong>@item.Nombre</strong></td>
+                        <td>@item.PrecioUnitario.ToString("C2")</td>
+                        <td>
+                            <div class="qty-controls">
+                                <form asp-action="CambiarCantidad" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="modeloId" value="@item.ModeloId" />
+                                    <input type="hidden" name="delta" value="-1" />
+                                    <button class="btn btn-sm" type="submit">−</button>
+                                </form>
+                                <strong>@item.Cantidad</strong>
+                                <form asp-action="CambiarCantidad" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="modeloId" value="@item.ModeloId" />
+                                    <input type="hidden" name="delta" value="1" />
+                                    <button class="btn btn-sm" type="submit">+</button>
+                                </form>
+                            </div>
+                        </td>
+                        <td>
+                            <form asp-action="GuardarColor" method="post" class="color-row">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="modeloId" value="@item.ModeloId" />
+                                <input type="color" name="color" value="@ColorImpresion.Mostrar(item.ColorImpresion)"
+                                       aria-label="Color de impresión de @item.Nombre"
+                                       title="Color de impresión"
+                                       onchange="this.form.submit()" />
+                            </form>
+                        </td>
+                        <td>@item.Subtotal.ToString("C2")</td>
+                        <td>
+                            <form asp-action="Quitar" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="modeloId" value="@item.ModeloId" />
+                                <button class="btn btn-sm btn-danger" type="submit">Quitar</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </section>
+
+        <aside class="card stack-gap">
+            <div>
+                <p class="eyebrow">Resumen</p>
+                <h2 style="margin:0;font-size:28px;font-weight:800">@Model.Total.ToString("C2")</h2>
+            </div>
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                @if (Model.Ubicaciones.Count == 0)
+                {
+                    <p class="alert alert-warn mb-0">No tienes ubicaciones de entrega. Agrégalas en tu perfil para poder pedir.</p>
+                    <a class="cta w-full" style="justify-content:center;height:48px" asp-controller="Cuenta" asp-action="Perfil">Editar perfil</a>
+                }
+                else
+                {
+                <form asp-action="Confirmar" method="post" class="stack-gap">
+                    @Html.AntiForgeryToken()
+                    <div class="field mb-0">
+                        <label for="ubicacionId">Ubicación de entrega</label>
+                        <div class="select-box">
+                            <select id="ubicacionId" name="ubicacionId">
+                                @foreach (var u in Model.Ubicaciones)
+                                {
+                                    <option value="@u.Id">@u.Texto</option>
+                                }
+                            </select>
+                        </div>
+                        <a asp-controller="Cuenta" asp-action="Perfil">Editar ubicaciones</a>
+                    </div>
+                    <div class="field mb-0">
+                        <label for="notas">Notas (opcional)</label>
+                        <textarea class="field-control" id="notas" name="notas"></textarea>
+                    </div>
+                    <button type="button" class="cta w-full" style="justify-content:center;height:48px"
+                            id="abrir-confirmacion"
+                            @(Model.PuedeConfirmar ? null : "disabled")>
+                        Confirmar pedido
+                    </button>
+                    <dialog id="confirmacion" class="confirm-card">
+                        <p class="eyebrow">Confirmar pedido</p>
+                        <h2 style="margin:0;font-size:28px;font-weight:800">@Model.Total.ToString("C2")</h2>
+                        <p class="muted" id="entrega-texto" style="margin:8px 0 0">Entrega en @Model.Ubicaciones[0].Texto</p>
+                        <ul class="confirm-piezas">
+                            @foreach (var item in Model.Items)
+                            {
+                                <li>
+                                    <span class="swatch" style="background:@ColorImpresion.Mostrar(item.ColorImpresion)"></span>
+                                    <span>@item.Nombre × @item.Cantidad</span>
+                                </li>
+                            }
+                        </ul>
+                        <div class="row-actions">
+                            <button type="button" class="btn" id="cerrar-confirmacion">Cancelar</button>
+                            <button type="submit" class="cta" style="flex:1;justify-content:center">Confirmar</button>
+                        </div>
+                    </dialog>
+                </form>
+                <script>
+                    const confirmacion = document.getElementById('confirmacion');
+                    const ubicacion = document.getElementById('ubicacionId');
+                    const entrega = document.getElementById('entrega-texto');
+                    document.getElementById('abrir-confirmacion')?.addEventListener('click', () => {
+                        if (ubicacion && entrega && ubicacion.selectedOptions.length)
+                            entrega.textContent = 'Entrega en ' + ubicacion.selectedOptions[0].text;
+                        confirmacion.showModal();
+                    });
+                    document.getElementById('cerrar-confirmacion')?.addEventListener('click', () => confirmacion.close());
+                    confirmacion?.addEventListener('click', (e) => {
+                        if (e.target === confirmacion) confirmacion.close();
+                    });
+                </script>
+                }
+            }
+            else
+            {
+                <p class="muted mb-0">Para registrar la compra necesitas una cuenta. Un administrador también puede comprar aquí.</p>
+                <a class="cta w-full" style="justify-content:center;height:48px"
+                   asp-controller="Cuenta" asp-action="Login"
+                   asp-route-returnUrl="@Url.Action("Index", "Carrito")">Entrar para comprar</a>
+            }
+        </aside>
+    </div>
+}
