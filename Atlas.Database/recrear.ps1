@@ -18,7 +18,8 @@ if (-not (Test-Path -LiteralPath $stl)) {
 
 function Invoke-Sqlcmd {
     param([string[]]$Argumentos)
-    & sqlcmd @('-S', $servidor, '-E', '-C', '-b', '-f', '65001') + $Argumentos
+    $parametros = @('-S', $servidor, '-E', '-C', '-b', '-f', '65001') + $Argumentos
+    & sqlcmd @parametros
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 
@@ -30,7 +31,7 @@ BEGIN
     DROP DATABASE ProyectoFinal;
 END
 "@
-Invoke-Sqlcmd @('-Q', $borrar)
+Invoke-Sqlcmd -Argumentos @('-Q', $borrar)
 
 $scripts = @(
     '01_esquema.sql',
@@ -43,10 +44,10 @@ foreach ($nombre in $scripts) {
     $ruta = Join-Path $here $nombre
     Write-Host "Ejecutando $nombre"
     if ($nombre -eq '04_datos_prueba.sql') {
-        Invoke-Sqlcmd @('-v', "Dir=`"$stl`"", '-i', $ruta)
+        Invoke-Sqlcmd -Argumentos @('-v', "Dir=`"$stl`"", '-i', $ruta)
     }
     else {
-        Invoke-Sqlcmd @('-i', $ruta)
+        Invoke-Sqlcmd -Argumentos @('-i', $ruta)
     }
 }
 

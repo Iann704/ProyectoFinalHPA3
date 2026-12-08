@@ -42,7 +42,9 @@ BEGIN
         ProfundoMm decimal(18, 2) NULL,
         Triangulos int NULL,
         Precio decimal(18, 2) NOT NULL,
-        Activo bit NOT NULL CONSTRAINT DF_Modelos_Activo DEFAULT (1)
+        Activo bit NOT NULL CONSTRAINT DF_Modelos_Activo DEFAULT (1),
+        UsuarioId int NULL,
+        CONSTRAINT FK_Modelos_Usuario FOREIGN KEY (UsuarioId) REFERENCES dbo.Usuarios (Id)
     );
 END
 GO
