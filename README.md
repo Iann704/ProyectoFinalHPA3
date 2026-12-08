@@ -10,11 +10,15 @@ El logo de la interfaz es el de `Atlas.Resources/Public/Logo`: el horizontal a c
 
 ## Interfaz
 
-Inicio de sesión.
+Inicio de sesión. La biblioteca se puede ver sin cuenta.
 
 ![Inicio de sesión](docs/uso/login.png)
 
-El catálogo lista los modelos activos, con búsqueda por nombre o descripción y orden por nombre o precio.
+El registro pide nombre, correo y contraseña. El teléfono y la dirección son opcionales. Si se escribe una dirección, queda como ubicación de entrega.
+
+![Crear cuenta](docs/uso/registro.png)
+
+El catálogo lista los modelos públicos, con la vista previa, búsqueda por nombre o descripción y orden por nombre o precio.
 
 ![Catálogo](docs/uso/catalogo.png)
 
@@ -22,17 +26,29 @@ En el detalle se orbita el STL, se cambia a malla y se agrega una cantidad al ca
 
 ![Visor del modelo](docs/uso/detalle.png)
 
-El carrito pide una dirección en la cuenta. Las notas son opcionales. Confirmar congela el precio y vacía el carrito.
+El carrito elige el color de impresión y una ubicación de entrega. Las notas son opcionales. Confirmar muestra el resumen, congela el precio y vacía el carrito.
 
 ![Carrito](docs/uso/carrito.png)
+
+En el perfil se cambian el nombre y el teléfono, y se agregan, renombran o quitan las ubicaciones de entrega.
+
+![Perfil](docs/uso/perfil.png)
 
 Mis pedidos separa Activos, Entregados y Cancelados.
 
 ![Mis pedidos](docs/uso/pedidos.png)
 
-El panel de administración lista los pedidos, muestra el detalle y cambia el estado.
+El panel de administración resume los pedidos. Al hacer clic se abre el detalle, con la vista previa de la pieza en el color elegido y el cambio de estado.
 
 ![Panel de administración](docs/uso/admin.png)
+
+Subir modelo mide el STL, muestra la pieza y cotiza filamento, energía y máquina. El precio del catálogo puede tomar el precio sugerido.
+
+![Subir modelo](docs/uso/subir.png)
+
+Editar modelos lista la biblioteca del taller. Ahí se previsualiza la pieza, se cotiza y se cambian el nombre, la descripción, el precio y si el modelo es público.
+
+![Editar modelos](docs/uso/editar.png)
 
 La aplicación es ASP.NET Core MVC (`Atlas.Web`) sobre SQL Server. La lógica y el acceso a datos están en `Atlas`. La base se crea con los scripts de `Atlas.Database`. Los STL de ejemplo están en `Atlas.Resources`.
 
@@ -62,11 +78,11 @@ dotnet run --project Atlas.Web --launch-profile http
 
 Abre http://localhost:5193. La solución es `Atlas.slnx`.
 
-Para probar como cliente, crea una cuenta en Registro e incluye una dirección: sin dirección el carrito no deja confirmar el pedido.
+Para probar como cliente, crea una cuenta en Registro. Sin una ubicación de entrega el carrito no deja confirmar el pedido. La dirección del registro queda guardada; las demás se administran en Perfil.
 
 ## Usuarios de prueba
 
-Los cuatro talleres entran con la clave `Impresora#2026` y tienen dirección, así que también pueden hacer un pedido:
+Los cuatro talleres entran con la clave `Impresora#2026` y tienen una ubicación de entrega, así que también pueden hacer un pedido:
 
 | Nombre | Correo | Taller |
 | --- | --- | --- |
