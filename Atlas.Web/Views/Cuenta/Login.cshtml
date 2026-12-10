@@ -1,0 +1,29 @@
+@model LoginViewModel
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "Iniciar sesión";
+}
+<h1>Iniciar sesión</h1>
+<p class="muted">Entra para registrar la compra. La biblioteca se puede ver sin cuenta.</p>
+
+<div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+<form asp-action="Login" method="post">
+    <input type="hidden" name="returnUrl" value="@ViewBag.ReturnUrl" />
+    <div class="field">
+        <label asp-for="Correo"></label>
+        <div class="field-control"><input asp-for="Correo" autocomplete="username" /></div>
+        <span asp-validation-for="Correo"></span>
+    </div>
+    <div class="field">
+        <label asp-for="Password"></label>
+        <div class="field-control"><input asp-for="Password" autocomplete="current-password" /></div>
+        <span asp-validation-for="Password"></span>
+    </div>
+    <button type="submit" class="cta w-full" style="justify-content:center;height:48px">Ingresar</button>
+</form>
+
+<p class="muted mt-16" style="text-align:center">
+    ¿No tienes cuenta?
+    <a asp-action="Registro" asp-route-returnUrl="@ViewBag.ReturnUrl" style="font-weight:700">Crear cuenta</a>
+</p>

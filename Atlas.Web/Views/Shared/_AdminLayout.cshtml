@@ -1,0 +1,50 @@
+@using Atlas.Web.Helpers
+@{
+    var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    bool Nav(string a) => string.Equals(action, a, StringComparison.OrdinalIgnoreCase);
+}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@(ViewData["Title"] is string titulo ? $"{titulo} · ATLAS" : "ATLAS")</title>
+    <link rel="icon" href="~/logo/atlas-icono.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+<div class="admin-shell">
+    <aside class="admin-side">
+        <a class="brand" asp-controller="Admin" asp-action="Index" aria-label="ATLAS">
+            <partial name="_Logo" model="@("blanco")" />
+        </a>
+        <div class="muted" style="color:#C9D1F0;padding:0 14px 12px;font-size:13px">
+            Admin · @UsuarioClaims.ObtenerNombre(User)
+        </div>
+        <a class="@(Nav("Index") ? "active" : null)" asp-controller="Admin" asp-action="Index">Pedidos</a>
+        <a class="@(Nav("Subir") ? "active" : null)" asp-controller="Admin" asp-action="Subir">Subir modelo</a>
+        <a class="@(Nav("Editar") ? "active" : null)" asp-controller="Admin" asp-action="Editar">Editar modelos</a>
+        <a asp-controller="Modelos" asp-action="Mios">Ver mi biblioteca</a>
+        <div style="flex:1"></div>
+        <form asp-controller="Cuenta" asp-action="Logout" method="post">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="linkish">Salir</button>
+        </form>
+    </aside>
+    <div class="admin-main">
+        @if (TempData["Ok"] is string ok)
+        {
+            <div class="alert alert-ok">@ok</div>
+        }
+        @if (TempData["Error"] is string err)
+        {
+            <div class="alert alert-error">@err</div>
+        }
+        @RenderBody()
+    </div>
+</div>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

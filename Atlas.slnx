@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Atlas/Atlas.csproj" />
+  <Project Path="Atlas.Web/Atlas.Web.csproj" />
+</Solution>

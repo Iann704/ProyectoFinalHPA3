@@ -1,0 +1,211 @@
+@model AdminPedidosViewModel
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Pedidos";
+    var filtro = Model.FiltroEstado ?? "Todos";
+    var pieza = Model.Pieza;
+    var colorPieza = ColorImpresion.Mostrar(pieza?.ColorImpresion);
+}
+<div class="page-head">
+    <div>
+        <p class="eyebrow">Administración</p>
+        <h1 class="page-title">Pedidos</h1>
+    </div>
+    <form method="get" class="row-actions">
+        <label class="select-box">Estado
+            <select name="estado" onchange="this.form.submit()">
+                <option value="Todos">Todos</option>
+                @foreach (var e in EstadosPedido.Todos)
+                {
+                    if (Model.FiltroEstado == e)
+                    {
+                        <option value="@e" selected>@e</option>
+                    }
+                    else
+                    {
+                        <option value="@e">@e</option>
+                    }
+                }
+            </select>
+        </label>
+    </form>
+</div>
+
+<div class="admin-metrics">
+    <div class="metric">
+        <span>Pedidos realizados</span>
+        <strong>@Model.Cantidad</strong>
+    </div>
+    <div class="metric">
+        <span>Total (sin cancelados)</span>
+        <strong>@Model.TotalSinCancelados.ToString("C2")</strong>
+    </div>
+</div>
+
+<div class="estado-resumen" aria-label="Pedidos por estado">
+    @foreach (var e in EstadosPedido.Todos)
+    {
+        <span class="estado-count">@e <strong>@Model.Conteo(e)</strong></span>
+    }
+</div>
+
+<section>
+    @if (Model.Pedidos.Count == 0)
+    {
+        <div class="empty-state">No hay pedidos con ese filtro.</div>
+    }
+    else
+    {
+        <table class="table-list">
+            <thead>
+                <tr>
+                    <th>N°</th>
+                    <th>Fecha</th>
+                    <th>Cliente</th>
+                    <th>Estado</th>
+                    <th>Total</th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var p in Model.Pedidos)
+            {
+                var active = Model.Seleccionado?.Id == p.Id ? "active" : null;
+                var href = Url.Action("Index", new { estado = filtro, id = p.Id });
+                <tr class="@active" data-href="@href" tabindex="0" role="link" aria-label="Abrir pedido #@p.Id">
+                    <td>#@p.Id</td>
+                    <td>@p.Fecha.ToString("dd/MM/yyyy HH:mm")</td>
+                    <td>@p.Cliente</td>
+                    <td>@p.Estado</td>
+                    <td>@p.Total.ToString("C2")</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+        <p class="muted">Haz clic en un pedido para ver la pieza y la vista previa.</p>
+    }
+</section>
+
+@if (Model.Seleccionado is PedidoVista s)
+{
+    <a class="pedido-backdrop" asp-action="Index" asp-route-estado="@filtro" asp-route-id="" aria-label="Cerrar panel"></a>
+    <aside class="pedido-drawer stack-gap" aria-label="Detalle del pedido">
+        <div class="drawer-head">
+            <div>
+                <p class="eyebrow">Pedido #@s.Id</p>
+                <h2 style="margin:0;font-size:22px">@s.Cliente</h2>
+                <p class="muted mb-0">@s.Correo · @(s.Telefono ?? "Sin teléfono")</p>
+            </div>
+            <a class="btn btn-sm" asp-action="Index" asp-route-estado="@filtro" asp-route-id="">Cerrar</a>
+        </div>
+        <div>
+            <strong>Dirección</strong>
+            <p class="muted mb-0">@(s.Direccion ?? "—")</p>
+        </div>
+        @if (!string.IsNullOrWhiteSpace(s.Notas))
+        {
+            <div>
+                <strong>Notas</strong>
+                <p class="muted mb-0">@s.Notas</p>
+            </div>
+        }
+
+        @if (pieza is not null)
+        {
+            <div class="stack-gap">
+                <div>
+                    <strong>Vista previa</strong>
+                    <p class="muted mb-0">@pieza.Nombre</p>
+                </div>
+                <div class="viewer-canvas-wrap">
+                    <canvas id="stl-viewer"
+                            data-stl-url="@Url.Action("PiezaStl", new { pedidoId = s.Id, modeloId = pieza.ModeloId })"
+                            data-color="@colorPieza"></canvas>
+                </div>
+                <p class="color-row">
+                    Color de impresión
+                    @if (string.IsNullOrEmpty(pieza.ColorImpresion))
+                    {
+                        <span class="muted">No indicado</span>
+                    }
+                    else
+                    {
+                        <span class="swatch" style="background:@colorPieza"></span>
+                    }
+                </p>
+            </div>
+        }
+
+        <div>
+            <strong>Detalle</strong>
+            <div style="margin-top:8px">
+                @foreach (var d in Model.Detalle)
+                {
+                    var activa = pieza?.ModeloId == d.ModeloId ? "active" : null;
+                    <a class="pieza-link @activa"
+                       asp-action="Index"
+                       asp-route-estado="@filtro"
+                       asp-route-id="@s.Id"
+                       asp-route-pieza="@d.ModeloId">
+                        <span class="swatch" style="background:@ColorImpresion.Mostrar(d.ColorImpresion)"></span>
+                        <span>@d.Nombre × @d.Cantidad · @d.Subtotal.ToString("C2")</span>
+                    </a>
+                }
+            </div>
+            <p style="margin:12px 0 0;font-weight:800;font-size:18px;color:var(--brand)">Total @s.Total.ToString("C2")</p>
+        </div>
+
+        <form asp-action="CambiarEstado" method="post" class="stack-gap"
+              onsubmit="var e=this.estado.value; if(e==='Cancelado') return confirm('¿Cancelar el pedido #@s.Id?'); return true;">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@s.Id" />
+            <input type="hidden" name="filtro" value="@filtro" />
+            <div class="field mb-0">
+                <label for="estado">Cambiar estado</label>
+                <div class="field-control">
+                    <select id="estado" name="estado">
+                        @foreach (var e in EstadosPedido.Todos)
+                        {
+                            if (s.Estado == e)
+                            {
+                                <option value="@e" selected>@e</option>
+                            }
+                            else
+                            {
+                                <option value="@e">@e</option>
+                            }
+                        }
+                    </select>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary w-full">Guardar estado</button>
+        </form>
+    </aside>
+}
+
+@section Scripts {
+<script>
+    document.querySelectorAll('tr[data-href]').forEach(tr => {
+        const abrir = () => { location.href = tr.dataset.href; };
+        tr.addEventListener('click', abrir);
+        tr.addEventListener('keydown', e => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                abrir();
+            }
+        });
+    });
+</script>
+@if (pieza is not null)
+{
+    var importMapJson = """
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+    """;
+    <!script type="importmap">@Html.Raw(importMapJson)</!script>
+    <script type="module" src="~/js/visor-stl.js" asp-append-version="true"></script>
+}
+}

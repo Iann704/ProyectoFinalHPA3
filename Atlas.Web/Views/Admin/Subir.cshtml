@@ -1,0 +1,231 @@
+@model SubirModeloViewModel
+@using System.Globalization
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Subir modelo";
+    var inv = CultureInfo.InvariantCulture;
+}
+<div class="bloque-centrado">
+    <div class="page-head">
+        <div>
+            <p class="eyebrow">Catálogo</p>
+            <h1 class="page-title">Subir modelo 3D</h1>
+        </div>
+    </div>
+
+    <div class="subir-layout">
+        <div class="card">
+            <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+            <form asp-action="Subir" method="post" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+                <div class="field">
+                    <div class="label-row">
+                        <label asp-for="ArchivoStl">Archivo STL (máx. 50 MB)</label>
+                        <button type="button" class="help-btn" aria-expanded="false" aria-controls="ayuda-archivo" aria-label="Ayuda: archivo STL">?</button>
+                    </div>
+                    <p id="ayuda-archivo" class="help-text" hidden>Archivo STL, binario o de texto, de hasta 50 MB. Al elegirlo se dibuja la pieza y se cotiza con las tarifas de la impresora.</p>
+                    <div class="field-control">
+                        <input asp-for="ArchivoStl" type="file" accept=".stl" />
+                    </div>
+                    <span asp-validation-for="ArchivoStl"></span>
+                </div>
+                <div class="field">
+                    <div class="label-row">
+                        <label asp-for="Nombre"></label>
+                        <button type="button" class="help-btn" aria-expanded="false" aria-controls="ayuda-nombre" aria-label="Ayuda: nombre">?</button>
+                    </div>
+                    <p id="ayuda-nombre" class="help-text" hidden>Nombre que ve el cliente en el catálogo. Máximo 120 caracteres.</p>
+                    <div class="field-control"><input asp-for="Nombre" maxlength="120" /></div>
+                    <span asp-validation-for="Nombre"></span>
+                </div>
+                <div class="field">
+                    <div class="label-row">
+                        <label asp-for="Descripcion"></label>
+                        <button type="button" class="help-btn" aria-expanded="false" aria-controls="ayuda-descripcion" aria-label="Ayuda: descripción">?</button>
+                    </div>
+                    <p id="ayuda-descripcion" class="help-text" hidden>Texto opcional del detalle del modelo. Máximo 500 caracteres.</p>
+                    <textarea asp-for="Descripcion" class="field-control" maxlength="500"></textarea>
+                    <span asp-validation-for="Descripcion"></span>
+                </div>
+                <div class="field">
+                    <div class="label-row">
+                        <label for="precio-catalogo">Precio</label>
+                        <button type="button" class="help-btn" aria-expanded="false" aria-controls="ayuda-precio" aria-label="Ayuda: precio">?</button>
+                    </div>
+                    <p id="ayuda-precio" class="help-text" hidden>Precio del catálogo. Al medir el STL se copia el precio sugerido. Si lo cambias, se guarda este valor.</p>
+                    <div class="field-control">
+                        <input id="precio-catalogo" name="Precio" type="number" step="0.01" min="0.01" max="100000" value="@Model.Precio.ToString("0.00", inv)" />
+                    </div>
+                    <span asp-validation-for="Precio"></span>
+                </div>
+                <button type="submit" class="cta" style="height:48px">Guardar modelo</button>
+            </form>
+        </div>
+
+        <div class="subir-side">
+            <section class="viewer-panel">
+                <div class="label-row" style="padding:14px 16px 0">
+                    <h2 class="side-title">Vista previa</h2>
+                    <button type="button" class="help-btn" aria-expanded="false" aria-controls="ayuda-vista" aria-label="Ayuda: vista previa">?</button>
+                </div>
+                <p id="ayuda-vista" class="help-text" hidden style="margin:8px 16px 0">Arrastra para girar la pieza. Malla la muestra en alambre. Restablecer vuelve a la vista inicial.</p>
+                <div class="viewer-canvas-wrap">
+                    <canvas id="stl-preview"></canvas>
+                    <p class="preview-empty" id="preview-empty">Elige un STL para ver el modelo.</p>
+                </div>
+                <div class="viewer-toolbar">
+                    <button type="button" class="btn btn-sm" id="btn-wire" disabled>Malla</button>
+                    <button type="button" class="btn btn-sm" id="btn-reset" disabled>Restablecer</button>
+                </div>
+                <div class="viewer-meta" id="preview-meta" hidden>
+                    <div class="meta-item"><span>Ancho</span><strong id="meta-ancho">—</strong></div>
+                    <div class="meta-item"><span>Profundo</span><strong id="meta-profundo">—</strong></div>
+                    <div class="meta-item"><span>Alto</span><strong id="meta-alto">—</strong></div>
+                    <div class="meta-item"><span>Sólido</span><strong id="meta-solido">—</strong></div>
+                </div>
+            </section>
+
+            <section class="card" id="cotizacion"
+                     data-volumen-mm3="0"
+                     data-area-mm2="0"
+                     data-pendiente="true"
+                     data-autocompletar="true">
+                <div class="label-row">
+                    <p class="eyebrow" style="margin:0">Cotización</p>
+                    <button type="button" class="help-btn" aria-expanded="false" aria-controls="ayuda-cotizacion" aria-label="Ayuda: cotización">?</button>
+                </div>
+                <h2 class="side-title">Gastos de la impresora</h2>
+                <p id="ayuda-cotizacion" class="help-text" hidden>El desglose usa el material, el tiempo de impresión y estas tarifas. Se recuerdan en este navegador y son las mismas de Editar modelos.</p>
+                <p class="muted" id="espera-stl">Elige un STL para calcular filamento, energía y máquina.</p>
+                <p class="muted" id="aviso-solido" hidden>La malla no está cerrada. El filamento se estima solo con la superficie y el espesor de pared.</p>
+                <div class="supuestos">
+                    <div class="field mb-0">
+                        <div class="label-row">
+                            <label for="relleno">Relleno (%)</label>
+                            <button type="button" class="help-btn" aria-expanded="false" aria-controls="ayuda-relleno" aria-label="Ayuda: relleno">?</button>
+                        </div>
+                        <p id="ayuda-relleno" class="help-text" hidden>Porcentaje de material dentro de la pieza. 20% es un relleno habitual.</p>
+                        <div class="field-control"><input id="relleno" type="number" min="0" max="100" step="1" value="20" /></div>
+                    </div>
+                    <div class="field mb-0">
+                        <div class="label-row">
+                            <label for="pared">Pared (mm)</label>
+                            <button type="button" class="help-btn" aria-expanded="false" aria-controls="ayuda-pared" aria-label="Ayuda: pared">?</button>
+                        </div>
+                        <p id="ayuda-pared" class="help-text" hidden>Grosor de la cáscara exterior, en milímetros.</p>
+                        <div class="field-control"><input id="pared" type="number" min="0" max="10" step="0.1" value="1.2" /></div>
+                    </div>
+                    <div class="field mb-0">
+                        <div class="label-row">
+                            <label for="material">Material</label>
+                            <button type="button" class="help-btn" aria-expanded="false" aria-controls="ayuda-material" aria-label="Ayuda: material">?</button>
+                        </div>
+                        <p id="ayuda-material" class="help-text" hidden>Tipo de filamento. El peso sale de ese material; no hace falta escribir la densidad.</p>
+                        <div class="field-control">
+                            <select id="material">
+                                @foreach (var mat in MaterialesFilamento.Catalogo)
+                                {
+                                    if (mat.Codigo == "PLA")
+                                    {
+                                        <option value="@mat.Codigo" data-densidad="@mat.DensidadGcm3.ToString(inv)" selected>@mat.Nombre</option>
+                                    }
+                                    else
+                                    {
+                                        <option value="@mat.Codigo" data-densidad="@mat.DensidadGcm3.ToString(inv)">@mat.Nombre</option>
+                                    }
+                                }
+                            </select>
+                        </div>
+                    </div>
+                    <div class="field mb-0">
+                        <div class="label-row">
+                            <label for="precioKg">Filamento ($/kg)</label>
+                            <button type="button" class="help-btn" aria-expanded="false" aria-controls="ayuda-filamento" aria-label="Ayuda: filamento">?</button>
+                        </div>
+                        <p id="ayuda-filamento" class="help-text" hidden>Precio del kilo de material.</p>
+                        <div class="field-control"><input id="precioKg" type="number" min="0" step="1000" value="85000" /></div>
+                    </div>
+                    <div class="field mb-0">
+                        <div class="label-row">
+                            <label for="horas">Tiempo (h)</label>
+                            <button type="button" class="help-btn" aria-expanded="false" aria-controls="ayuda-tiempo" aria-label="Ayuda: tiempo">?</button>
+                        </div>
+                        <p id="ayuda-tiempo" class="help-text" hidden>Horas y minutos que tardará la impresión. Con eso se calcula la luz y el uso de la máquina.</p>
+                        <div class="field-control"><input id="horas" type="number" min="0" max="200" step="1" value="1" /></div>
+                    </div>
+                    <div class="field mb-0">
+                        <label for="minutos">Tiempo (min)</label>
+                        <div class="field-control"><input id="minutos" type="number" min="0" max="59" step="1" value="0" /></div>
+                    </div>
+                    <div class="field mb-0">
+                        <div class="label-row">
+                            <label for="vatios">Potencia (W)</label>
+                            <button type="button" class="help-btn" aria-expanded="false" aria-controls="ayuda-vatios" aria-label="Ayuda: potencia">?</button>
+                        </div>
+                        <p id="ayuda-vatios" class="help-text" hidden>Consumo de la impresora en vatios, para el costo de energía.</p>
+                        <div class="field-control"><input id="vatios" type="number" min="0" max="2000" step="10" value="120" /></div>
+                    </div>
+                    <div class="field mb-0">
+                        <div class="label-row">
+                            <label for="tarifa">Energía ($/kWh)</label>
+                            <button type="button" class="help-btn" aria-expanded="false" aria-controls="ayuda-tarifa" aria-label="Ayuda: energía">?</button>
+                        </div>
+                        <p id="ayuda-tarifa" class="help-text" hidden>Precio del kilovatio hora.</p>
+                        <div class="field-control"><input id="tarifa" type="number" min="0" step="10" value="900" /></div>
+                    </div>
+                    <div class="field mb-0">
+                        <div class="label-row">
+                            <label for="hora">Máquina ($/h)</label>
+                            <button type="button" class="help-btn" aria-expanded="false" aria-controls="ayuda-hora" aria-label="Ayuda: máquina">?</button>
+                        </div>
+                        <p id="ayuda-hora" class="help-text" hidden>Costo de tener la impresora ocupada, por hora.</p>
+                        <div class="field-control"><input id="hora" type="number" min="0" step="500" value="5000" /></div>
+                    </div>
+                    <div class="field mb-0">
+                        <div class="label-row">
+                            <label for="margen">Margen (%)</label>
+                            <button type="button" class="help-btn" aria-expanded="false" aria-controls="ayuda-margen" aria-label="Ayuda: margen">?</button>
+                        </div>
+                        <p id="ayuda-margen" class="help-text" hidden>Porcentaje que se suma al costo para obtener el precio sugerido.</p>
+                        <div class="field-control"><input id="margen" type="number" min="0" max="500" step="1" value="40" /></div>
+                    </div>
+                </div>
+                <div class="desglose">
+                    <div><span>Filamento</span><strong id="linea-filamento">—</strong></div>
+                    <div><span>Tiempo</span><strong id="linea-tiempo">—</strong></div>
+                    <div><span>Energía</span><strong id="linea-energia">—</strong></div>
+                    <div><span>Máquina</span><strong id="linea-maquina">—</strong></div>
+                    <div><span>Costo</span><strong id="linea-costo">—</strong></div>
+                    <div class="total"><span>Precio sugerido</span><strong id="linea-sugerido">—</strong></div>
+                </div>
+                <button type="button" class="btn w-full" id="usar-precio" disabled>Usar precio sugerido</button>
+            </section>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+@{
+    var importMapJson = """
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+""";
+}
+<!script type="importmap">@Html.Raw(importMapJson)</!script>
+<script src="~/js/cotizacion.js" asp-append-version="true"></script>
+<script type="module" src="~/js/vista-previa-stl.js" asp-append-version="true"></script>
+<script>
+    document.querySelectorAll('.help-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const panel = document.getElementById(btn.getAttribute('aria-controls'));
+            const abierto = btn.getAttribute('aria-expanded') === 'true';
+            btn.setAttribute('aria-expanded', abierto ? 'false' : 'true');
+            if (panel) panel.hidden = abierto;
+        });
+    });
+</script>
+}

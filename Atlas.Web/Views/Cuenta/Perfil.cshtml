@@ -1,0 +1,75 @@
+@model PerfilViewModel
+@{
+    ViewData["Title"] = "Mi perfil";
+}
+<div class="page-head">
+    <div>
+        <p class="eyebrow">Cuenta</p>
+        <h1 class="page-title">Mi perfil</h1>
+    </div>
+</div>
+
+<div class="stack-gap" style="max-width:720px">
+    <section class="card">
+        <p class="eyebrow">Datos</p>
+        <form asp-action="GuardarPerfil" method="post">
+            @Html.AntiForgeryToken()
+            <div class="field">
+                <label for="correo">Correo</label>
+                <div class="field-control"><input id="correo" value="@Model.Correo" disabled /></div>
+            </div>
+            <div class="field">
+                <label for="nombre">Nombre</label>
+                <div class="field-control"><input id="nombre" name="nombre" value="@Model.Nombre" maxlength="120" required autocomplete="name" /></div>
+            </div>
+            <div class="field">
+                <label for="telefono">Teléfono</label>
+                <div class="field-control"><input id="telefono" name="telefono" value="@Model.Telefono" maxlength="50" autocomplete="tel" /></div>
+            </div>
+            <button type="submit" class="btn btn-primary">Guardar datos</button>
+        </form>
+    </section>
+
+    <section class="card stack-gap">
+        <div>
+            <p class="eyebrow">Ubicaciones de entrega</p>
+            <p class="muted mb-0">Puedes tener varias. En el carrito eliges a cuál se envía el pedido.</p>
+        </div>
+
+        @foreach (var u in Model.Ubicaciones)
+        {
+            <form asp-action="ActualizarUbicacion" method="post" class="stack-gap" style="border-top:1px solid var(--border);padding-top:16px">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@u.Id" />
+                <div class="field mb-0">
+                    <label for="etiqueta-@u.Id">Nombre</label>
+                    <div class="field-control"><input id="etiqueta-@u.Id" name="etiqueta" value="@u.Etiqueta" maxlength="60" required /></div>
+                </div>
+                <div class="field mb-0">
+                    <label for="direccion-@u.Id">Dirección</label>
+                    <div class="field-control"><input id="direccion-@u.Id" name="direccion" value="@u.Direccion" maxlength="300" required autocomplete="street-address" /></div>
+                </div>
+                <div class="row-actions">
+                    <button class="btn btn-sm" type="submit">Guardar</button>
+                    <button class="btn btn-sm btn-danger" type="submit" formnovalidate
+                            formaction="@Url.Action("EliminarUbicacion")"
+                            onclick="return confirm('¿Quitar esta ubicación?');">Quitar</button>
+                </div>
+            </form>
+        }
+
+        <form asp-action="AgregarUbicacion" method="post" class="stack-gap" style="border-top:1px solid var(--border);padding-top:16px">
+            @Html.AntiForgeryToken()
+            <p class="eyebrow">Nueva ubicación</p>
+            <div class="field mb-0">
+                <label for="nueva-etiqueta">Nombre</label>
+                <div class="field-control"><input id="nueva-etiqueta" name="etiqueta" maxlength="60" required placeholder="Casa, trabajo, taller" /></div>
+            </div>
+            <div class="field mb-0">
+                <label for="nueva-direccion">Dirección</label>
+                <div class="field-control"><input id="nueva-direccion" name="direccion" maxlength="300" required autocomplete="street-address" /></div>
+            </div>
+            <button type="submit" class="btn btn-primary">Agregar ubicación</button>
+        </form>
+    </section>
+</div>

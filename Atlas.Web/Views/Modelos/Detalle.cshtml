@@ -1,0 +1,99 @@
+@model Modelo3D
+@{
+    ViewData["Title"] = Model.Nombre;
+    bool necesitaMiniatura = Model.Imagen == null;
+}
+<nav class="breadcrumb" aria-label="Miga de pan">
+    <a asp-action="Index">Explorar</a>
+    <span>/</span>
+    <span>@Model.Nombre</span>
+</nav>
+
+<div class="detalle-layout">
+    <section class="viewer-panel">
+        <div class="viewer-canvas-wrap">
+            <canvas id="stl-viewer"
+                    data-stl-url="@Url.Action("Stl", "Modelos", new { id = Model.Id })"
+                    data-guardar-url="@Url.Action("GuardarMiniatura", "Modelos", new { id = Model.Id })"
+                    data-necesita-miniatura="@(necesitaMiniatura ? "true" : "false")"
+                    data-token="@(ViewContext.HttpContext.Request.Cookies[".AspNetCore.Antiforgery"] ?? "")"></canvas>
+        </div>
+        <div class="viewer-toolbar">
+            <button type="button" class="btn btn-sm" id="btn-wire">Malla</button>
+            <button type="button" class="btn btn-sm" id="btn-reset">Restablecer</button>
+        </div>
+        <div class="viewer-meta">
+            <div class="meta-item">
+                <span>Ancho</span>
+                <strong>@(Model.AnchoMm?.ToString("0.##") ?? "—") mm</strong>
+            </div>
+            <div class="meta-item">
+                <span>Profundo</span>
+                <strong>@(Model.ProfundoMm?.ToString("0.##") ?? "—") mm</strong>
+            </div>
+            <div class="meta-item">
+                <span>Alto</span>
+                <strong>@(Model.AltoMm?.ToString("0.##") ?? "—") mm</strong>
+            </div>
+            <div class="meta-item">
+                <span>Triángulos</span>
+                <strong>@(Model.Triangulos?.ToString("N0") ?? "—")</strong>
+            </div>
+        </div>
+        @if (!string.IsNullOrWhiteSpace(Model.Descripcion))
+        {
+            <div style="padding:16px;border-top:1px solid var(--border)">
+                <h2 style="margin:0 0 8px;font-size:16px">Descripción</h2>
+                <p class="muted mb-0">@Model.Descripcion</p>
+            </div>
+        }
+    </section>
+
+    <aside class="card aside-card stack-gap">
+        <div>
+            <p class="eyebrow">Modelo</p>
+            <h2>@Model.Nombre</h2>
+            @if (!string.IsNullOrWhiteSpace(Model.PublicadoPor))
+            {
+                <p class="muted" style="margin:4px 0 0">Publicado por @Model.PublicadoPor</p>
+            }
+            <p style="margin:8px 0 0;font-size:28px;font-weight:800;color:var(--brand)">@Model.Precio.ToString("C2")</p>
+        </div>
+
+        <form asp-action="AgregarCarrito" method="post" class="stack-gap">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@Model.Id" />
+            <div class="field mb-0">
+                <label for="cantidad">Cantidad</label>
+                <div class="qty-row">
+                    <input id="cantidad" name="cantidad" type="number" min="1" max="99" value="1" />
+                </div>
+            </div>
+            <button type="submit" class="cta w-full" style="justify-content:center;height:48px">Agregar al carrito</button>
+        </form>
+
+        <a class="btn w-full" asp-controller="Carrito" asp-action="Index">Ir al carrito</a>
+    </aside>
+</div>
+
+@section Scripts {
+@{
+    var importMapJson = """
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+""";
+}
+<!script type="importmap">@Html.Raw(importMapJson)</!script>
+<script>
+    (() => {
+        const canvas = document.getElementById('stl-viewer');
+        const tokenInput = document.querySelector('input[name="__RequestVerificationToken"]');
+        if (canvas && tokenInput) canvas.dataset.token = tokenInput.value;
+    })();
+</script>
+<script type="module" src="~/js/visor-stl.js" asp-append-version="true"></script>
+}
