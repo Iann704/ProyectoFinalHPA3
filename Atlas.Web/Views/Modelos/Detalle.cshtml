@@ -39,6 +39,10 @@
                 <span>Triángulos</span>
                 <strong>@(Model.Triangulos?.ToString("N0") ?? "—")</strong>
             </div>
+            <div class="meta-item">
+                <span>Sólido</span>
+                <strong>@(Model.VolumenMm3 is double mm3 ? (mm3 / 1000d).ToString("0.##") : "—") cm³</strong>
+            </div>
         </div>
         @if (!string.IsNullOrWhiteSpace(Model.Descripcion))
         {

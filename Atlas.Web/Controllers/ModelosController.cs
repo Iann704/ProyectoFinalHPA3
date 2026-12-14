@@ -45,6 +45,8 @@ public class ModelosController : Controller
         var modelo = _modelos.ObtenerPorId(id);
         if (modelo is null)
             return NotFound();
+
+        Medir(modelo);
         return View(modelo);
     }
 
@@ -118,5 +120,34 @@ public class ModelosController : Controller
         imagen.CopyTo(ms);
         _modelos.GuardarImagen(id, ms.ToArray());
         return Ok();
+    }
+
+    // La semilla guarda el STL sin medidas. El marketplace es público, así que se miden al abrir el detalle.
+    private void Medir(Modelo3D modelo)
+    {
+        var bytes = _modelos.ObtenerStl(modelo.Id);
+        if (bytes is null || bytes.Length == 0)
+            return;
+
+        MallaStl malla;
+        try
+        {
+            malla = StlReader.Leer(bytes);
+        }
+        catch
+        {
+            return;
+        }
+
+        if (malla.Triangulos == 0)
+            return;
+
+        double escala = Math.Max(malla.Ancho, Math.Max(malla.Profundo, malla.Alto)) < 2f ? 1000d : 1d;
+        double alCubo = escala * escala * escala;
+        modelo.VolumenMm3 = malla.VolumenMm3 * alCubo;
+        modelo.AnchoMm ??= (decimal)Math.Round(malla.Ancho * escala, 2, MidpointRounding.AwayFromZero);
+        modelo.ProfundoMm ??= (decimal)Math.Round(malla.Profundo * escala, 2, MidpointRounding.AwayFromZero);
+        modelo.AltoMm ??= (decimal)Math.Round(malla.Alto * escala, 2, MidpointRounding.AwayFromZero);
+        modelo.Triangulos ??= malla.Triangulos;
     }
 }
